@@ -1,0 +1,37 @@
+# Visual theme for the dashboard: a restrained palette suited to official statistics.
+# Custom HTML (tiles, pills, banners) reads the same values from
+# src/dq_dashboard/presentation/theme.py, so keep the two in step.
+
+[theme]
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap, sans-serif"
+baseRadius = "small"
+buttonRadius = "small"
+showWidgetBorder = true
+showSidebarBorder = true
+headingFontWeights = [700, 700, 700, 600, 600, 600]
+
+[theme.light]
+primaryColor = "#2c4a8a"
+backgroundColor = "#fafaf8"
+secondaryBackgroundColor = "#f2f2ee"
+textColor = "#1a1a2e"
+borderColor = "#e2e2da"
+linkColor = "#2c4a8a"
+dataframeHeaderBackgroundColor = "#f2f2ee"
+
+[theme.light.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f2f2ee"
+
+[theme.dark]
+primaryColor = "#8fb0ec"
+backgroundColor = "#14161c"
+secondaryBackgroundColor = "#1c1f27"
+textColor = "#ecedf2"
+borderColor = "#2c303a"
+linkColor = "#8fb0ec"
+dataframeHeaderBackgroundColor = "#1c1f27"
+
+[theme.dark.sidebar]
+backgroundColor = "#101217"
+secondaryBackgroundColor = "#1c1f27"

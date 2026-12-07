@@ -1,0 +1,164 @@
+# Survey data quality rules
+# ---------------------------------------------------------------------------
+# Each entry becomes one rule object (see src/dq_dashboard/rules/).
+# Common settings for every rule:
+#   id           unique name, shown in the dashboard
+#   type         range | missing | consistency | skip_logic | duration | timeliness
+#                duplicate | outlier | isolation_forest   (anomaly detection)
+#   severity     critical | major | minor     (optional; each type has a default)
+#   description  optional plain-English text
+#   enabled      false to switch a rule off without deleting it
+#
+# Limits match docs/data_dictionary.md. To add a check, add an entry here.
+# To add a new *kind* of check, write a ValidationRule subclass and register it.
+
+version: 1
+
+# Names of the key columns in the survey export (these are the defaults).
+columns:
+  record_id: record_id
+  enumerator_id: enumerator_id
+  region: region
+  district: district
+  start_time: start_time
+  end_time: end_time
+  submitted_at: submitted_at       # optional: when the record reached the server
+
+rules:
+  # ---------------------------------------------------------------- range
+  - id: RNG_resp_age
+    type: range
+    field: resp_age
+    min: 15
+    max: 99
+    description: Respondent must be 15-99 years old
+
+  - id: RNG_hh_size
+    type: range
+    field: hh_size
+    min: 1
+    max: 20
+
+  - id: RNG_children_under5
+    type: range
+    field: children_under5
+    min: 0
+    max: 15
+
+  - id: RNG_land_acres
+    type: range
+    field: land_acres
+    min: 0.1
+    max: 1000
+    severity: minor
+
+  - id: RNG_num_cattle
+    type: range
+    field: num_cattle
+    min: 0
+    max: 500
+    severity: minor
+
+  - id: RNG_income
+    type: range
+    field: monthly_income_ugx
+    min: 0
+    max: 50000000
+
+  - id: RNG_gps_lat
+    type: range
+    field: gps_lat
+    min: -1.5
+    max: 4.3
+    description: Latitude inside Uganda
+
+  - id: RNG_gps_lon
+    type: range
+    field: gps_lon
+    min: 29.5
+    max: 35.1
+    description: Longitude inside Uganda
+
+  # ---------------------------------------------------------------- missing values
+  - id: MIS_core
+    type: missing
+    fields: [resp_age, resp_sex, marital_status, hh_size, monthly_income_ugx]
+    description: Core respondent and household questions must be answered
+
+  - id: MIS_housing
+    type: missing
+    fields: [main_water_source, toilet_type, roof_material]
+    description: Housing section must be completed
+
+  # ---------------------------------------------------------------- consistency
+  - id: CON_children_le_hh
+    type: consistency
+    check: children_under5 < hh_size
+    field: children_under5
+    description: A household needs at least one member aged 5 or over
+
+  - id: CON_married_adult
+    type: consistency
+    check: resp_age >= 18
+    when: marital_status != 'Never married'
+    field: marital_status
+    description: Ever-married respondents must be at least 18
+
+  # ---------------------------------------------------------------- skip logic
+  - id: SKP_land
+    type: skip_logic
+    gate: owns_land
+    values: ["Yes"]
+    follow_up: land_acres
+
+  - id: SKP_livestock
+    type: skip_logic
+    gate: has_livestock
+    values: ["Yes"]
+    follow_up: num_cattle
+
+  # ---------------------------------------------------------------- interview duration
+  - id: DUR_interview
+    type: duration
+    min_minutes: 15
+    max_minutes: 180
+    description: Interviews shorter than 15 minutes are unlikely to be genuine
+
+  # ---------------------------------------------------------------- timeliness
+  - id: TIM_upload
+    type: timeliness
+    max_hours: 72
+    description: Submissions should reach the server within 3 days of the interview
+
+  # ---------------------------------------------------------------- anomaly detection
+  - id: DUP_submission
+    type: duplicate
+    ignore: [instance_uuid, submitted_at]   # a re-sent form gets a new ID and upload time
+    key: [hh_id]                     # same household submitted twice
+    description: Repeated submissions of the same household
+
+  - id: OUT_income
+    type: outlier
+    field: monthly_income_ugx
+    method: robust_z
+    threshold: 4
+    group_by: region                 # incomes differ by region
+    log: true                        # income is skewed; compare on a log scale
+    description: Income far from what is typical in the region
+
+  - id: OUT_land
+    type: outlier
+    field: land_acres
+    method: robust_z
+    threshold: 4
+    log: true
+    severity: minor
+    description: Land holding far from what is typical
+
+  # Optional multivariate check (scikit-learn). It flags about 1% of records by design,
+  # so it is off by default; switch on for exploration.
+  - id: OUT_multivariate
+    type: isolation_forest
+    fields: [hh_size, children_under5, monthly_income_ugx, resp_age]
+    contamination: 0.01
+    enabled: false

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+.streamlit/secrets.toml
+*.egg-info/
+
+# Generated data and reports (regenerate with scripts/generate_data.py)
+data/synthetic/*
+!data/synthetic/.gitkeep
+reports/*
+!reports/.gitkeep

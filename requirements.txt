@@ -1,0 +1,19 @@
+# Core data handling
+pandas>=2.2
+numpy>=1.26
+openpyxl>=3.1        # Excel (.xlsx) writing, and reading fallback
+python-calamine>=0.3 # fast Excel reading (about 6x faster than openpyxl)
+pyreadstat>=1.2      # Stata (.dta) loader: keeps value/variable labels; pandas.read_stata is the fallback
+pyyaml>=6.0          # rules.yaml configuration
+
+# Dashboard
+streamlit>=1.38
+plotly>=5.22
+
+# Synthetic data + optional outlier model
+faker>=28.0
+scikit-learn>=1.5    # optional: Isolation Forest in AnomalyDetector
+
+# Testing
+pytest>=8.0
+pytest-cov>=5.0
